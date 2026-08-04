@@ -1,0 +1,57 @@
+# Weekly US stock recommendation pipeline
+budget_hkd: 5000
+max_positions: 5
+min_price_usd: 5.0
+max_price_usd: 800.0
+lookback_days: 90
+news_lookback_days: 7
+min_avg_dollar_volume: 20000000  # liquidity filter (USD)
+
+# Weights for composite score (must sum to ~1.0)
+weights:
+  sentiment: 0.35
+  momentum: 0.25
+  trend: 0.20
+  volatility_penalty: 0.10
+  volume_surge: 0.10
+
+# Liquid large/mid-cap US universe (expand as needed)
+universe:
+  - AAPL
+  - MSFT
+  - GOOGL
+  - AMZN
+  - META
+  - NVDA
+  - TSLA
+  - JPM
+  - V
+  - UNH
+  - XOM
+  - JNJ
+  - PG
+  - MA
+  - HD
+  - COST
+  - ABBV
+  - AVGO
+  - CRM
+  - AMD
+  - NFLX
+  - ADBE
+  - KO
+  - PEP
+  - WMT
+  - DIS
+  - BAC
+  - CSCO
+  - INTC
+  - ORCL
+
+# Yahoo Finance news RSS templates (ticker substituted)
+news_rss_url: "https://feeds.finance.yahoo.com/rss/2.0/headline?s={ticker}&region=US&lang=en-US"
+
+paths:
+  raw_dir: data/raw
+  processed_dir: data/processed
+  output_dir: outputs
