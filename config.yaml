@@ -1,21 +1,81 @@
-# Weekly US stock recommendation pipeline
-budget_hkd: 5000
-max_positions: 5
-min_price_usd: 5.0
-max_price_usd: 800.0
-lookback_days: 90
-news_lookback_days: 7
-min_avg_dollar_volume: 20000000  # liquidity filter (USD)
+# weekly-investment — optimized US stock pipeline
+#
+# Strategy: Risk-Adjusted Sentiment Momentum (RASM) with monthly DCA
+# Deploy HK$10,000 / month as 4 weekly tranches (~HK$2,500) to reduce
+# timing risk while refreshing news/momentum signals each week.
 
-# Weights for composite score (must sum to ~1.0)
+monthly_budget_hkd: 10000
+weeks_per_month: 4
+# deploy_mode:
+#   monthly — allocate the full HK$10,000 (best diversification for US large caps)
+#   weekly  — DCA HK$10,000 / 4 ≈ HK$2,500 each week (lower timing risk)
+deploy_mode: monthly
+
+max_positions: 5
+max_sector_positions: 2
+max_single_position_pct: 0.35   # cap any one name at 35% of the deploy budget
+min_position_pct: 0.12
+min_price_usd: 5.0
+max_price_usd: 800.0            # monthly budget can afford higher-priced names
+
+lookback_days: 400
+news_lookback_days: 7
+min_avg_dollar_volume: 25000000
+require_uptrend: true           # only buy when price > SMA20 or SMA20 > SMA50
+min_composite_score: 0.55       # quality floor
+
+# Optimized weights (favor risk-adjusted momentum + confirmed trend;
+# sentiment is a catalyst, not the sole driver — more robust out-of-sample)
 weights:
-  sentiment: 0.35
-  momentum: 0.25
+  sentiment: 0.22
+  momentum: 0.18
+  risk_adjusted_momentum: 0.25
   trend: 0.20
   volatility_penalty: 0.10
-  volume_surge: 0.10
+  volume_surge: 0.05
 
-# Liquid large/mid-cap US universe (expand as needed)
+# Sector map for diversification (unknown tickers default to "Other")
+sectors:
+  AAPL: Tech
+  MSFT: Tech
+  GOOGL: Tech
+  AMZN: Consumer
+  META: Tech
+  NVDA: Tech
+  TSLA: Consumer
+  JPM: Financials
+  V: Financials
+  UNH: Healthcare
+  XOM: Energy
+  JNJ: Healthcare
+  PG: Consumer
+  MA: Financials
+  HD: Consumer
+  COST: Consumer
+  ABBV: Healthcare
+  AVGO: Tech
+  CRM: Tech
+  AMD: Tech
+  NFLX: Communication
+  ADBE: Tech
+  KO: Consumer
+  PEP: Consumer
+  WMT: Consumer
+  DIS: Communication
+  BAC: Financials
+  CSCO: Tech
+  INTC: Tech
+  ORCL: Tech
+  QCOM: Tech
+  TXN: Tech
+  IBM: Tech
+  GE: Industrials
+  CAT: Industrials
+  NEE: Utilities
+  LIN: Materials
+  SPY: ETF
+
+# Liquid large/mid-cap US universe
 universe:
   - AAPL
   - MSFT
@@ -47,9 +107,20 @@ universe:
   - CSCO
   - INTC
   - ORCL
+  - QCOM
+  - TXN
+  - IBM
+  - GE
+  - CAT
 
-# Yahoo Finance news RSS templates (ticker substituted)
 news_rss_url: "https://feeds.finance.yahoo.com/rss/2.0/headline?s={ticker}&region=US&lang=en-US"
+
+# Backtest defaults
+backtest:
+  weeks: 52
+  benchmark: SPY
+  initial_cash_hkd: 0
+  transaction_cost_bps: 5
 
 paths:
   raw_dir: data/raw

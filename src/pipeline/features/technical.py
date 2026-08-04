@@ -4,15 +4,17 @@ import numpy as np
 import pandas as pd
 
 
-def build_technical_features(prices: pd.DataFrame) -> pd.DataFrame:
+def build_technical_features(prices: pd.DataFrame, as_of: pd.Timestamp | None = None) -> pd.DataFrame:
     """
-    Compute latest technical signals per ticker from OHLCV history.
-    Returns one row per ticker with momentum, trend, volatility, volume metrics.
+    Compute technical signals per ticker from OHLCV history.
+    If as_of is set, only use bars on/before that date (for backtests).
     """
     rows: list[dict] = []
     for ticker, g in prices.groupby("ticker"):
         g = g.sort_values("date").copy()
-        if len(g) < 20:
+        if as_of is not None:
+            g = g[g["date"] <= pd.Timestamp(as_of)]
+        if len(g) < 25:
             continue
 
         close = g["close"].astype(float)
@@ -26,13 +28,16 @@ def build_technical_features(prices: pd.DataFrame) -> pd.DataFrame:
         sma_50 = close.rolling(min(50, len(close))).mean()
         rsi = _rsi(close, 14)
         atr = _atr(high, low, close, 14)
-        vol_20 = close.pct_change().rolling(20).std() * np.sqrt(252)
+        daily_ret = close.pct_change()
+        vol_20 = daily_ret.rolling(20).std() * np.sqrt(252)
         dollar_vol = (close * volume).rolling(20).mean()
         vol_surge = volume.iloc[-1] / max(volume.rolling(20).mean().iloc[-1], 1.0)
 
         last_close = float(close.iloc[-1])
         last_sma20 = float(sma_20.iloc[-1]) if pd.notna(sma_20.iloc[-1]) else last_close
         last_sma50 = float(sma_50.iloc[-1]) if pd.notna(sma_50.iloc[-1]) else last_close
+        last_vol = float(vol_20.iloc[-1]) if pd.notna(vol_20.iloc[-1]) else 0.25
+
         trend_score = 0.0
         if last_close > last_sma20:
             trend_score += 0.5
@@ -41,6 +46,9 @@ def build_technical_features(prices: pd.DataFrame) -> pd.DataFrame:
         if last_close > last_sma50:
             trend_score += 0.25
         trend_score = min(trend_score, 1.0)
+
+        # Risk-adjusted momentum ≈ return / realized vol (Sharpe-like, weekly)
+        ram = (0.6 * ret_1w + 0.4 * ret_1m) / max(last_vol, 0.05)
 
         rows.append(
             {
@@ -51,12 +59,13 @@ def build_technical_features(prices: pd.DataFrame) -> pd.DataFrame:
                 "ret_1m": ret_1m,
                 "rsi_14": float(rsi.iloc[-1]) if pd.notna(rsi.iloc[-1]) else 50.0,
                 "atr_pct": float(atr.iloc[-1] / last_close) if pd.notna(atr.iloc[-1]) else 0.02,
-                "realized_vol_20d": float(vol_20.iloc[-1]) if pd.notna(vol_20.iloc[-1]) else 0.25,
+                "realized_vol_20d": last_vol,
                 "avg_dollar_volume_20d": float(dollar_vol.iloc[-1])
                 if pd.notna(dollar_vol.iloc[-1])
                 else 0.0,
                 "volume_surge": float(vol_surge) if np.isfinite(vol_surge) else 1.0,
                 "trend_score": trend_score,
+                "risk_adj_momentum": float(ram) if np.isfinite(ram) else 0.0,
             }
         )
 

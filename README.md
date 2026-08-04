@@ -1,50 +1,35 @@
-# Weekly US Stock Sentiment Pipeline
+# weekly-investment
 
-Predict which US stocks to buy each week for a **HK$5,000** investment using news sentiment and exchange market data.
+Optimized US-stock buyer for a **HK$10,000 / month** budget using news sentiment + exchange data.
 
-## What it does
+## Strategy (RASM)
 
-1. **Ingest** – Downloads OHLCV for a liquid US stock universe (Yahoo Finance) and weekly headlines (Yahoo Finance RSS).
-2. **Features** – Builds momentum / trend / volatility / volume signals and VADER news sentiment per ticker.
-3. **Score** – Ranks names with a weighted composite score (configurable in `config.yaml`).
-4. **Allocate** – Converts the top ranks into whole-share buys that fit ~HK$5,000 (FX-adjusted via live USD/HKD).
+**Risk-Adjusted Sentiment Momentum** with monthly deploy (default):
+
+- Score: risk-adj momentum + VADER news + trend/vol filters  
+- Risk: sector cap (2), name cap (35%), uptrend + quality floor  
+- Execution: whole shares + leftover sweep for capital efficiency  
+
+See [STRATEGY.md](STRATEGY.md) for full design.
 
 ## Quick start
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
+python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-
-# Run the weekly pipeline
 python scripts/run_weekly.py
-# or
-python -m pipeline.run
 ```
 
-Outputs land in `outputs/`:
+## Config highlights (`config.yaml`)
 
-| File | Contents |
-|------|----------|
-| `weekly_picks_*.csv` | Recommended tickers, shares, HKD cost |
-| `weekly_report_*.md` | Human-readable report |
-| `weekly_summary_*.json` | Machine-readable summary |
+- `monthly_budget_hkd: 10000`
+- `deploy_mode: monthly` (or `weekly` for 4× DCA)
+- scoring weights, universe, sector map, backtest window
 
-## Configuration
+## Outputs
 
-Edit `config.yaml`:
-
-- `budget_hkd` – default `5000`
-- `max_positions` – diversification cap (default `5`)
-- `universe` – tickers to scan
-- `weights` – sentiment vs technical blend
-
-## Tests
-
-```bash
-PYTHONPATH=src pytest -q
-```
+`outputs/weekly_picks_*.csv`, `weekly_report_*.md`, `weekly_summary_*.json`, equity curve.
 
 ## Disclaimer
 
-This is a research / education pipeline, **not financial advice**. Markets are risky; size and timing decisions are yours.
+Research tooling only — **not financial advice**.

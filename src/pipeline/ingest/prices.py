@@ -32,7 +32,12 @@ def fetch_price_history(
     Download OHLCV for tickers and return a tidy DataFrame:
     date, ticker, open, high, low, close, volume, adj_close
     """
-    period = f"{max(lookback_days + 30, 60)}d"
+    # yfinance period strings: use max when we need > 1y of daily bars
+    days = max(lookback_days + 30, 60)
+    if days > 360:
+        period = "2y"
+    else:
+        period = f"{days}d"
     data = yf.download(
         tickers=tickers,
         period=period,
